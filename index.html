@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Employee Engagement Coverage Dashboard</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap"
+    />
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #f4f6fb;
+        --card-bg: #fff;
+        --text: #0f172a;
+        --muted: #64748b;
+        --border: #e2e8f0;
+        --accent: #2563eb;
+      }
+
+      body {
+        margin: 0;
+        font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont,
+          'Segoe UI', sans-serif;
+        background: var(--bg);
+        color: var(--text);
+      }
+
+      header {
+        padding: 2rem 4vw 1rem;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: clamp(1.5rem, 4vw, 2.5rem);
+      }
+
+      p.subtitle {
+        margin: 0.5rem 0 0;
+        color: var(--muted);
+      }
+
+      main {
+        padding: 0 4vw 4rem;
+        display: grid;
+        gap: 1.5rem;
+      }
+
+      .cards {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 1.5rem;
+      }
+
+      .card {
+        background: var(--card-bg);
+        border-radius: 20px;
+        padding: 1.5rem;
+        box-shadow: 0 15px 40px rgba(15, 23, 42, 0.1);
+        border: 1px solid var(--border);
+      }
+
+      .card h2 {
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        font-size: 0.75rem;
+        color: var(--muted);
+        margin: 0 0 0.5rem;
+      }
+
+      .card .value {
+        font-size: 2rem;
+        font-weight: 600;
+      }
+
+      .card .context {
+        color: var(--muted);
+        margin-top: 0.4rem;
+      }
+
+      section {
+        background: var(--card-bg);
+        border-radius: 24px;
+        padding: 1.5rem;
+        box-shadow: 0 20px 40px rgba(15, 23, 42, 0.08);
+        border: 1px solid var(--border);
+      }
+
+      section h3 {
+        margin: 0 0 1rem;
+        font-size: 1.25rem;
+      }
+
+      .chart-card {
+        height: 360px;
+        position: relative;
+      }
+
+      #rateChart {
+        width: 100% !important;
+        height: 100% !important;
+      }
+
+      .flex {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+        gap: 1.5rem;
+        align-items: start;
+      }
+
+      ul.rank-list {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+      }
+
+      .rank-item {
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 0.75rem 1rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      .rank-item strong {
+        font-size: 0.95rem;
+      }
+
+      .rank-item span {
+        font-weight: 600;
+        color: var(--accent);
+      }
+
+      .table-wrapper {
+        overflow-x: auto;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.85rem;
+      }
+
+      thead th {
+        text-align: left;
+        padding-bottom: 0.35rem;
+        color: var(--muted);
+        font-weight: 500;
+        font-size: 0.75rem;
+      }
+
+      tbody td {
+        padding: 0.35rem 0;
+        border-top: 1px solid var(--border);
+      }
+
+      .bar {
+        margin-top: 0.25rem;
+        height: 4px;
+        border-radius: 999px;
+        background: #dbeafe;
+        overflow: hidden;
+      }
+
+      .bar span {
+        display: block;
+        height: 100%;
+        background: linear-gradient(90deg, #3b82f6, #10b981);
+      }
+
+      .notes {
+        border-style: dashed;
+      }
+
+      .notes ul {
+        margin: 0;
+        padding-left: 1.25rem;
+        color: var(--muted);
+        line-height: 1.5;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Employee Engagement Coverage</h1>
+      <p class="subtitle">
+        BOY 25-26 survey participation by campus or department.
+      </p>
+    </header>
+
+    <main>
+      <div class="cards" id="summary-cards"></div>
+
+      <section class="chart-card">
+        <h3>Response Rate Distribution</h3>
+        <canvas id="rateChart"></canvas>
+      </section>
+
+      <section class="notes">
+        <h3>Data Notes</h3>
+        <ul>
+          <li>
+            Response 126 of the raw survey skipped every campus/department question,
+            so that single response remains unassigned.
+          </li>
+          <li>
+            Three responses only selected the broad categories
+            “Elementary school/ Escuela Primaria”, “District
+            Departments/ Departamentos”, and “Keys Academy”; they are counted,
+            but no data exists yet to calculate their coverage and response 126 left it completely blank.
+          </li>
+        </ul>
+      </section>
+
+      <section class="flex">
+        <div>
+          <h3>Highest Response Rates</h3>
+          <ul class="rank-list" id="top-list"></ul>
+        </div>
+        <div>
+          <h3>Lowest Response Rates</h3>
+          <ul class="rank-list" id="bottom-list"></ul>
+        </div>
+      </section>
+
+      <section>
+        <h3>Full Detail View</h3>
+        <div class="table-wrapper">
+          <table id="detail-table">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Responses</th>
+                <th>Total</th>
+                <th>Response %</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      const SHORT_LABELS = {
+        'Harlingen High School': 'HARLINGEN HS',
+        'Harlingen High School South': 'HARLINGEN HS SOUTH',
+        'Harlingen Collegiate High': 'HGN COLLEGIATE HS',
+        'Cano Freshman Academy': 'CANO FRESHMAN ACADEMY',
+        'Harlingen School of Health Professions': 'HGN SCH OF HEALTH PROF',
+        'Coakley Middle School': 'COAKLEY MS',
+        'Memorial Middle School': 'MEMORIAL MS',
+        'Vernon Middle School World Languages Academy': 'VERNON MS',
+        'Gutierrez Middle School of Arts & Sciences': 'GUTIERREZ MS',
+        'Moises V. Vela Middle School': 'VELA MS',
+        'Austin Elementary IB World School': 'AUSTIN ELEM',
+        'Bonham Elementary': 'BONHAM ELEM',
+        'Bowie Elementary': 'BOWIE ELEM',
+        'Crockett Elementary': 'CROCKETT ELEM',
+        'Dishman Elementary': 'DISHMAN ELEM',
+        'Sam Houston Elementary IB World School': 'HOUSTON ELEM',
+        'Jefferson Elementary': 'JEFFERSON ELEM',
+        'Lamar Elementary Dual Language Academy': 'LAMAR ELEM',
+        'Ben Milam Elementary Dual Language Academy': 'MILAM ELEM',
+        'Stuart Place Elementary': 'STUART ELEM',
+        'Travis STEM2 Academy School of Innovation': 'TRAVIS STEM2',
+        'Zavala Elementary': 'ZAVALA ELEM',
+        'Wilson Elementary Dual Language Academy': 'WILSON ELEM',
+        'Treasure Hills Elementary': 'TREASURE HILLS',
+        'Secondary Alternative Center': 'SECONDARY ALT CTR',
+        'Long Elementary': 'LONG ELEM',
+        'Dr. Rodriguez Elementary STEM Academy': 'RODRIGUEZ ELEM',
+        'Lee Means Elementary Fine Arts Academy': 'LEE MEANS ELEM',
+        'Early Childhood Academy': 'EARLY CHILDHOOD',
+        'Human Services': 'HUMAN SERVICES',
+        'Business Services': 'BUSINESS SERVICES',
+        'Community Engagement & Strategic Partnerships': 'STRATEGIC PARTNERSHIPS',
+        'Music Programs': 'MUSIC PROGRAMS',
+        'Elementary Education': 'ELEMENTARY ED',
+        'Secondary Education': 'SECONDARY ED',
+        'Instructional Support Services': 'INSTRUCTIONAL SUPPORT',
+        'Family & Community Engagement': 'FAMILY & COMM ENG',
+        'Emergency Management & School Safety': 'EMERGENCY MGMT',
+        'Special Education': 'SPECIAL ED',
+        'Transportation': 'TRANSPORTATION',
+        'Child Nutrition': 'CHILD NUTRITION',
+        'District Operations': 'DISTRICT OPERATIONS',
+        'Athletics': 'ATHLETICS',
+        'Maintenance': 'MAINTENANCE',
+        'Performing Arts': 'PERFORMING ARTS',
+      };
+
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js"></script>
+    <script>
+      async function initDashboard() {
+        const res = await fetch('coverage-data.json');
+        if (!res.ok) {
+          throw new Error('Unable to load coverage-data.json');
+        }
+        const coverageData = await res.json();
+
+        const totalEmployees = coverageData.reduce(
+          (sum, d) => sum + d.total,
+          0
+        );
+        const mappedResponses = coverageData.reduce(
+          (sum, d) => sum + d.responses,
+          0
+        );
+        const expectedResponses = mappedResponses;
+        const unmatchedResponses = 0;
+        const mappedRate = totalEmployees
+          ? (mappedResponses / totalEmployees) * 100
+          : 0;
+        const sortedPercents = coverageData
+          .map((d) => d.percent)
+          .sort((a, b) => a - b);
+        const medianPercent =
+          sortedPercents.length % 2 === 0
+            ? (sortedPercents[sortedPercents.length / 2 - 1] +
+                sortedPercents[sortedPercents.length / 2]) /
+              2
+            : sortedPercents[Math.floor(sortedPercents.length / 2)];
+
+        const districtTotalEmployees = 3243;
+        const untrackedEmployees = Math.max(
+          districtTotalEmployees - totalEmployees,
+          0
+        );
+
+        const summaryData = [
+          {
+            label: 'Total Responses',
+            value: expectedResponses.toLocaleString(),
+            context: '',
+          },
+          {
+            label: 'Mapped Participation',
+            value: mappedRate.toFixed(1) + '%',
+            context: 'Across 45 campuses/departments',
+          },
+          {
+            label: 'Median Response Rate',
+            value:
+              (isNaN(medianPercent) ? 0 : medianPercent).toFixed(1) + '%',
+            context: 'Middle value of all response rates',
+          },
+          {
+            label: 'District Headcount',
+            value: districtTotalEmployees.toLocaleString(),
+            context: '',
+          },
+        ];
+
+        document.getElementById('summary-cards').innerHTML = summaryData
+          .map(
+            (card) => `
+          <article class="card">
+            <h2>${card.label}</h2>
+            <p class="value">${card.value}</p>
+            <p class="context">${card.context}</p>
+          </article>
+        `
+          )
+          .join('');
+
+        const sortedByPercent = [...coverageData].sort(
+          (a, b) => b.percent - a.percent
+        );
+
+        const renderRankList = (listId, items) => {
+          document.getElementById(listId).innerHTML = items
+            .map(
+              (item) => `
+            <li class="rank-item">
+              <strong>${item.name}</strong>
+              <span>${item.percent.toFixed(1)}%</span>
+            </li>
+          `
+            )
+            .join('');
+        };
+
+        renderRankList('top-list', sortedByPercent.slice(0, 5));
+        renderRankList('bottom-list', sortedByPercent.slice(-5).reverse());
+
+        const tableBody = document.querySelector('#detail-table tbody');
+        tableBody.innerHTML = coverageData
+          .map(
+            (row) => `
+          <tr>
+            <td>${row.name}</td>
+            <td>${row.responses.toLocaleString()}</td>
+            <td>${row.total.toLocaleString()}</td>
+            <td>
+              ${row.percent.toFixed(1)}%
+              <div class="bar">
+                <span style="width: ${row.percent}%"></span>
+              </div>
+            </td>
+          </tr>
+        `
+          )
+          .join('');
+
+        const chartLabels = coverageData.map(
+          (d) => SHORT_LABELS[d.name] || d.name
+        );
+
+        const ctx = document.getElementById('rateChart');
+        new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels: chartLabels,
+            datasets: [
+              {
+                label: 'Response %',
+                data: coverageData.map((d) => d.percent),
+                backgroundColor: coverageData.map((d) =>
+                  d.percent > 40 ? '#10b981' : '#3b82f6'
+                ),
+                borderRadius: 8,
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            animation: false,
+            layout: {
+              padding: {
+                bottom: 30,
+              },
+            },
+            scales: {
+              x: {
+                ticks: {
+                  autoSkip: false,
+                  maxRotation: 45,
+                  minRotation: 45,
+                  font: {
+                    size: 10,
+                  },
+                },
+              },
+              y: {
+                beginAtZero: true,
+                suggestedMax: 100,
+                ticks: {
+                  callback: (value) => value + '%',
+                },
+              },
+            },
+            plugins: {
+              legend: {
+                display: false,
+              },
+              tooltip: {
+                callbacks: {
+                  label: (context) => `${context.parsed.y.toFixed(1)}%`,
+                },
+              },
+            },
+            transitions: {
+              active: {
+                animation: {
+                  duration: 0,
+                },
+              },
+            },
+          },
+        });
+      }
+
+      initDashboard().catch((err) => {
+        console.error(err);
+      });
+    </script>
+  </body>
+</html>
